@@ -7,4 +7,6 @@ Egyszerű pénzügyi napló szabadúszóknak: munkák és bevételek, kiadások 
 - Minden adat a saját böngésződben marad, senki más nem látja.
 - iPhone-on: Safariban nyisd meg, majd Megosztás → „Főképernyőhöz adás”, és appként működik.
 - Telefon és gép között az „Adatok” → „Mentés fájlba” / „Visszatöltés fájlból” gombokkal viheted át az adataidat. Időnként érdemes menteni.
-- A számlák neve a Számlák fülön, a „Beállítás” gombbal módosítható.
+- A Számlák fülön a „+ Új számla” gombbal bármilyen bankot hozzáadhatsz (K&H, CIB, Erste stb.), a meglévőket a „Beállítás” gombbal átnevezheted vagy elrejtheted.
+- Bankkivonat: OTP, K&H, CIB és a legtöbb magyar bank CSV/Excel exportja, valamint a Revolut kivonata.
+- Több napos munkánál add meg a napok számát – ha nincs óra megadva, napi 8 órával számol.

@@ -42,6 +42,7 @@ select,input,textarea{background:var(--soft);border:1px solid transparent;border
 select{padding-right:30px}
 .status{font-size:14px;color:var(--mute);padding-bottom:10px}
 .status:empty{display:none}
+.acc.hid{opacity:.55}
 .ic{width:1.05em;height:1.05em;vertical-align:-.16em;margin-right:.4em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:.85}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}.fact{background:var(--soft);border-radius:16px;padding:16px}.fact .num{font-size:24px;margin:4px 0 2px}.fact .tx{font-size:13px;color:var(--mute)}.cmp{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;font-weight:500}.cmp .ic{opacity:1}
 .pickbg{position:fixed;inset:0;z-index:1000}.hassug{background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}.pick{position:fixed;overflow:auto;background:var(--card,var(--bg));color:var(--ink);border:1px solid var(--line,rgba(127,127,127,.3));border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.35);padding:4px}.pick button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:10px 12px;font-size:16px;cursor:pointer}.pick button:hover,.pick button:focus{background:var(--soft);outline:none}.pick button[aria-selected=true]{background:var(--pink);color:#fff}
@@ -215,7 +216,7 @@ select{padding-right:30px}
   </div>
   <input id="q" class="search" type="search" placeholder="Keresés tételre, ügyfélre…" aria-label="Keresés a munkák között">
   <div id="list"></div>
-  <p class="foot">Ha egy munkánál nincs óra megadva, 50 000 Ft felett 10, alatta 6 órával számol (a listában „alap” jelöléssel). A státuszra koppintva válthatsz: Előjegyzett → Várható → Fizetve. Egy sorra koppintva szerkesztheted.</p>
+  <p class="foot">Ha egy munkánál nincs óra megadva, napi 8 órával számol (több napos munkánál a napok számával szorozva; a listában „alap” jelöléssel). A státuszra koppintva válthatsz: Előjegyzett → Várható → Fizetve. Egy sorra koppintva szerkesztheted.</p>
 </section>
 
 <section id="v-kiadas" aria-label="Kiadás" hidden>
@@ -277,6 +278,7 @@ select{padding-right:30px}
     <div><div class="lbl">Kölcsönadva</div><div class="num later" id="aloan">–</div><div class="hint" style="margin:2px 0 0">ez még visszajön</div></div>
   </div>
   <div class="accs" id="acclist"></div>
+  <div class="acts" style="margin:4px 0 18px"><button class="gbtn" id="accnew">+ Új számla</button></div>
   <div class="listhead"><h2>Átvezetések</h2><button class="gbtn" id="trnew">+ Átvezetés</button></div>
   <p class="hint">Pénz a saját számláid között (pl. OTP → Revolut feltöltés, utalás a Lightyearre, ATM-felvétel, pénzváltás). Nem bevétel és nem kiadás.</p>
   <div id="trlist"></div>
@@ -288,7 +290,7 @@ select{padding-right:30px}
       <li>Állítsd be az időszakot, majd mentsd el vagy küldd el magadnak a fájlt.</li>
       <li>Itt az app Revolut kártyáján nyomd meg a „Kivonat behúzása” gombot, és válaszd ki a fájlt. Az app magától felismeri, hogy Revolut-kivonat, és a HUF és EUR tételeket a megfelelő számlára teszi.</li>
     </ol>
-    <p class="tx">Ha a Revolut appban csak PDF-et ajánl fel, próbáld a revolut.com webes felületén (bejelentkezés után ugyanitt, a számla kivonatainál) – ott általában van Excel/CSV. A feltöltéseket (OTP → Revolut) és a pénzváltásokat az app átvezetésként kezeli, és ha az OTP-kivonatban már szerepelt ugyanaz a feltöltés, nem veszi fel kétszer.</p>
+    <p class="tx">Ha a Revolut appban csak PDF-et ajánl fel, próbáld a revolut.com webes felületén (bejelentkezés után ugyanitt, a számla kivonatainál) – ott általában van Excel/CSV. A feltöltéseket (OTP → Revolut) és a pénzváltásokat az app átvezetésként kezeli, és ha a bankkivonatban már szerepelt ugyanaz a feltöltés, nem veszi fel kétszer.</p>
   </details>
   <p class="foot">Nyitóegyenleg: egy adott napon mennyi pénz volt a számlán. Az app ettől a naptól számolja a mozgásokat. Ha a kivonatban van egyenleg-oszlop, a kártyán látod, egyezik-e az app a bankkal.</p>
 </section>
@@ -351,7 +353,8 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
       <label>Ügyfél<input id="e_ug" list="uglist" required autocomplete="off"></label>
       <label class="w">Munka / tétel<input id="e_tetel" required autocomplete="off"></label>
       <label>Összeg (Ft)<input id="e_osszeg" type="text" inputmode="numeric" required></label>
-      <label>Óra<input id="e_ora" type="text" inputmode="decimal" placeholder="alap: 6"></label>
+      <label>Napok száma<input id="e_napok" type="text" inputmode="numeric" placeholder="1"></label>
+      <label>Óra<input id="e_ora" type="text" inputmode="decimal" placeholder="alap: 8"></label>
       <label>Költség / út (Ft)<input id="e_ko" type="text" inputmode="numeric"></label>
       <label>Számla (ide jött a pénz)<select id="e_acc" class="accsel"></select></label>
       <label class="w" style="flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px"><input type="checkbox" id="e_mag" style="width:22px;height:22px;min-height:0;accent-color:var(--btn)"> Magán bejövő (nem munka – pl. családtól, baráttól)</label>
@@ -413,7 +416,8 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;min-height:36px;di
 <div class="ov" id="iov" hidden>
   <div class="sheet" role="dialog" aria-labelledby="ititle">
     <h2 id="ititle">Bankkivonat behúzása</h2>
-    <p class="tx">OTP InternetBank: Tranzakciók / Számlatörténet → időszak → letöltés CSV vagy Excel formátumban. A beérkezett utalásokat a várható munkáiddal párosítom, a kimenőket kiadásként veheted fel. A fájl csak itt, a böngészőben nyílik meg, nem kerül mentésre.</p>
+    <p class="tx">Netbank (OTP, K&amp;H, CIB, Erste, MBH, Gránit stb.): Számlatörténet / Tranzakciók → időszak → letöltés CSV vagy Excel formátumban, nem PDF-ben. A Revolut-kivonatot magától felismerem. A beérkezett utalásokat a várható munkáiddal párosítom, a kimenőket kiadásként veheted fel. A fájl csak itt, a böngészőben nyílik meg, nem kerül mentésre.</p>
+    <label>Melyik számla kivonata?<select id="i_acc"></select></label>
     <label class="drop">Kivonat kiválasztása (CSV vagy Excel)<input type="file" id="ifile" accept=".csv,.txt,.xlsx,.xls"></label>
     <div id="iinfo" class="tx"></div>
     <details id="imapw" hidden><summary>Oszlopok beállítása</summary><div class="map" id="imap"></div></details>
@@ -547,8 +551,10 @@ const isWork=r=>!r.magan&&!r.osszesito;
 const sortR=a=>a.slice().sort((x,y)=>(y.ev-x.ev)||(y.ho-x.ho)||(dnum(y)-dnum(x))||((y.ts||0)-(x.ts||0)));
 const inP=r=>(!f.ev||r.ev==f.ev)&&(!f.ho||r.ho==f.ho);
 const per=()=>(f.ho?M[f.ho-1]+' ':'')+(f.ev||'minden év');
-const defOra=a=>num(a)>50000?10:6;
-const oraEff=r=>r.magan||r.osszesito?0:(num(r.ora)||defOra(r.osszeg));
+const NAPI_ORA=8;
+const napokOf=r=>Math.max(1,Math.round(num(r&&r.napok))||1);
+const defOra=r=>NAPI_ORA*napokOf(r);
+const oraEff=r=>r.magan||r.osszesito?0:(num(r.ora)||defOra(r));
 function sums(l){const s={fiz:0,var:0,elo:0,ko:0,ora:0,n:l.length};for(const r of l){s[r.st]=(s[r.st]||0)+huf(r.osszeg,r.deviza);s.ko+=num(r.koltseg);s.ora+=oraEff(r)}return s}
 const xsum=l=>l.reduce((s,r)=>s+huf(r.osszeg,r.deviza),0);
 function clients(){return [...new Set([...S.munkak.map(r=>r.ugyfel),...S.kiadasok.map(r=>r.ugyfel)].filter(Boolean).concat(KNOWN))].sort((a,b)=>a.localeCompare(b,'hu'))}
@@ -668,7 +674,7 @@ function renderIn(){
   for(const r of l2){
     const k=gk(r);
     if(k!==key){key=k;const g=sums(groups[k].filter(isWork));h+=k==='V'?`<div class="mhead"><span>Még nem fizetett</span><span class="later">${ft(g.var+g.elo)}</span></div>`:`<div class="mhead"><span>${esc(r.ev)} ${esc((M[r.ho-1]||'').toLowerCase())}</span><span>${ft(g.fiz)}</span></div>`}
-    const sub=[r.magan?'magán':'',r.osszesito?'összesítő utalás – a munkák külön szerepelnek':'',r.ugyfel,r.magan||r.osszesito?'':nf.format(oraEff(r))+' óra'+(num(r.ora)?'':' (alap)'),r.st==='fiz'?accOf(r.szamla).nev:'',num(r.koltseg)?'út: '+ft(r.koltseg):'',r.megj||''].filter(Boolean).map(esc).join(' · ');
+    const sub=[r.magan?'magán':'',r.osszesito?'összesítő utalás – a munkák külön szerepelnek':'',r.ugyfel,r.magan||r.osszesito?'':(napokOf(r)>1?napokOf(r)+' nap · ':'')+nf.format(oraEff(r))+' óra'+(num(r.ora)?'':' (alap)'),r.st==='fiz'?accOf(r.szamla).nev:'',num(r.koltseg)?'út: '+ft(r.koltseg):'',r.megj||''].filter(Boolean).map(esc).join(' · ');
     h+=`<div class="row${isWork(r)&&r.ugyfel?' clrow':''}" style="${isWork(r)&&r.ugyfel?'--ch:'+cHue(r.ugyfel):''}" data-id="${esc(r.id)}" tabindex="0"><div class="day">${esc(r.nap||'–')}<small>${esc(MS[r.ho-1]||'')}</small></div><div><div class="t">${esc(r.tetel||'(névtelen)')}</div><div class="sub">${sub}</div></div><div class="amt"><span class="num ${r.osszesito?'':r.st==='fiz'?'plus':'later'}">${esc(ftd(num(r.osszeg),r.deviza||'HUF'))}</span><button class="pill p-${esc(r.st)}" data-pill="${esc(r.id)}" aria-label="Státusz: ${esc(SL[r.st])}, váltás">${esc(SL[r.st]||'?')}</button></div></div>`;
   }
   $('#list').innerHTML=h;
@@ -725,7 +731,10 @@ function openG(mode){
 }
 async function setGroup(ids,name){for(const id of ids){const r=S.kiadasok.find(x=>x.id===id);if(r&&(r.csoport||'')!==name)await put('kiadasok',{...r,csoport:name})}}
 const DEFN={};
-function applyNames(){let ch=false;if(!Object.keys(DEFN).length)for(const a of ACC)DEFN[a.id]=a.nev;for(const a of ACC){const n=(S.szamlak.find(d=>d.id===a.id)||{}).nev||DEFN[a.id];if(a.nev!==n){a.nev=n;ch=true}}if(ch)for(const el of $$('.accsel'))el.dataset.f=''}
+function applyNames(){let ch=false;if(!Object.keys(DEFN).length)for(const a of ACC)DEFN[a.id]=a.nev;
+  for(const d of S.szamlak)if(d.egyeni&&!ACC.find(a=>a.id===d.id)){ACC.splice(ACC.findIndex(a=>a.id==='KESZP'),0,{id:d.id,nev:d.nev||'Új számla',dev:d.dev||'HUF',egyeb:!d.bank});ch=true}
+  for(let i=ACC.length-1;i>=0;i--)if(!(ACC[i].id in DEFN)&&!S.szamlak.find(d=>d.id===ACC[i].id&&d.egyeni)){ACC.splice(i,1);ch=true}
+  for(const a of ACC){const st=S.szamlak.find(d=>d.id===a.id)||{};const n=st.nev||DEFN[a.id]||a.nev;if(a.nev!==n){a.nev=n;ch=true}const h=!!st.rejtett;if(a.rejtett!==h){a.rejtett=h;ch=true}}if(ch)for(const el of $$('.accsel'))el.dataset.f=''}
 function render(){applyNames();renderFilters();fillAccSel();if(tab==='attekintes')renderOv();else if(tab==='bevetel')renderIn();else if(tab==='kiadas')renderOut();else if(tab==='szamlak')renderAcc();else renderInv()}
 
 /* ---- mentés ---- */
@@ -757,7 +766,8 @@ function openEdit(id){
   $('#e_tetel').value=r?r.tetel||'':'';
   $('#e_osszeg').value=r?nf.format(num(r.osszeg)):'';
   $('#e_ora').value=r&&num(r.ora)?String(r.ora).replace('.',','):'';
-  $('#e_ora').placeholder='alap: '+defOra(r?r.osszeg:0);
+  $('#e_napok').value=r&&napokOf(r)>1?String(napokOf(r)):'';
+  $('#e_ora').placeholder='alap: '+defOra(r);
   $('#e_ko').value=r&&num(r.koltseg)?nf.format(num(r.koltseg)):'';
   $('#e_megj').value=r?r.megj||'':'';
   $('#e_acc').value=r?.szamla||'OTP';$('#e_mag').checked=!!r?.magan;
@@ -768,11 +778,11 @@ function closeEdit(){$('#ov').hidden=true;editId=null}
 $('#form').addEventListener('submit',e=>{
   e.preventDefault();
   const old=S.munkak.find(x=>x.id===editId);
-  const r={id:editId||newId(),ev:+$('#e_ev').value||now.getFullYear(),ho:+$('#e_ho').value,nap:$('#e_nap').value.trim(),ugyfel:$('#e_ug').value.trim(),tetel:$('#e_tetel').value.trim(),osszeg:num($('#e_osszeg').value),ora:num($('#e_ora').value),koltseg:num($('#e_ko').value),st:editSt,szamla:$('#e_acc').value,deviza:accOf($('#e_acc').value).dev,megj:$('#e_megj').value.trim(),ts:old?.ts||Date.now()};if($('#e_mag').checked)r.magan=true;if(old?.osszesito)r.osszesito=true;
+  const r={id:editId||newId(),ev:+$('#e_ev').value||now.getFullYear(),ho:+$('#e_ho').value,nap:$('#e_nap').value.trim(),ugyfel:$('#e_ug').value.trim(),tetel:$('#e_tetel').value.trim(),osszeg:num($('#e_osszeg').value),ora:num($('#e_ora').value),koltseg:num($('#e_ko').value),st:editSt,szamla:$('#e_acc').value,deviza:accOf($('#e_acc').value).dev,megj:$('#e_megj').value.trim(),ts:old?.ts||Date.now()};if($('#e_mag').checked)r.magan=true;if(old?.osszesito)r.osszesito=true;{const nk=Math.round(num($('#e_napok').value));if(nk>1)r.napok=nk}
   closeEdit();put('munkak',r);
 });
 $('#e_cancel').addEventListener('click',closeEdit);
-$('#e_osszeg').addEventListener('input',e=>{$('#e_ora').placeholder='alap: '+defOra(e.target.value)});
+$('#e_napok').addEventListener('input',e=>{$('#e_ora').placeholder='alap: '+defOra({napok:e.target.value})});
 $('#e_del').addEventListener('click',()=>{const id=editId;closeEdit();drop('munkak',id)});
 $('#e_st').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSeg(b.dataset.st)});
 
@@ -877,7 +887,7 @@ $('#xcsv').addEventListener('click',()=>{
 /* ---- bankkivonat ---- */
 let imp={head:[],data:[],map:{},props:[],un:[],out:[]};
 const norm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-const IK={date:['tranzakcio idopont','konyveles datum','konyvelesi datum','konyveles','datum','date','ertek'],amount:['osszeg','amount'],credit:['jovairas','bejovo','credit'],debit:['terheles','kimeno','debit'],dir:['irany','tranzakcio tipus','tipus','t j'],partner:['partner neve','ellenoldali nev','ellenoldal neve','ellenoldali','kedvezmenyezett','partner','megbizo','counterparty','nev'],memo:['kozlemeny','megjegyzes','reference','leiras','description'],bal:['egyenleg','balance']};
+const IK={date:['tranzakcio idopont','tranzakcio datuma','konyveles datuma','konyveles datum','konyvelesi datum','konyvelesi nap','konyveles','teljesites datuma','datum','date','ertek'],amount:['tranzakcio osszege','osszeg','amount'],credit:['jovairas','bejovo','credit'],debit:['terheles','kimeno','debit'],dir:['irany','tranzakcio tipus','forgalom tipusa','tipus','t j'],partner:['partner elnevezese','partner neve','ellenoldali szamlatulajdonos','ellenoldali nev','ellenoldal neve','ellenoldali','kedvezmenyezett neve','kedvezmenyezett','fizeto fel','megbizo neve','megbizo','partner','counterparty','nev'],memo:['kozlemeny','tranzakcio leirasa','megjegyzes','szoveg','reference','leiras','description'],bal:['konyvelt egyenleg','egyenleg','balance']};
 const IL={date:'Dátum',amount:'Összeg',credit:'Jóváírás oszlop (ha külön van)',debit:'Terhelés oszlop (ha külön van)',dir:'Irány / típus (ha van)',bal:'Egyenleg (ha van)',partner:'Partner neve',memo:'Közlemény'};
 const STOP=['egyeb','kft','bt','zrt','nyrt','kht'];
 const toks=s=>norm(s).split(' ').filter(w=>w.length>=3&&!STOP.includes(w));
@@ -946,6 +956,9 @@ function dirOf(v){const d=' '+norm(v)+' ';if(!d.trim())return null;
   if(/ (j|jovairas|jovairt|bejovo|beerkezo|beerkezett|credit|cr|jov) /.test(d)||/jovairas|beerkez|bejovo/.test(d))return true;
   if(/ (t|terheles|kimeno|debit|dr|vasarlas|kifizetes|levonas|keszpenzfelvetel) /.test(d)||/terheles|kimeno|vasarlas|keszpenzfelvet/.test(d))return false;
   if(d.trim()==='+')return true;if(d.trim()==='-')return false;return null}
+const NOTBANK=['KESZP','LY','OTPEP','REV_HUF','REV_EUR','NINCS'];
+const isBank=id=>!!id&&!NOTBANK.includes(id)&&!!ACC.find(a=>a.id===id&&!a.egyeb);
+function impAcct(){const v=$('#i_acc')&&$('#i_acc').value;if(v&&ACC.find(a=>a.id===v))return v;if(imp.acct&&isBank(imp.acct))return imp.acct;return (ACC.find(a=>isBank(a.id))||ACC[0]).id}
 function txs(){
   if(imp.rev)return imp.rev;
   const m=imp.map,sep=m.credit>=0&&m.debit>=0&&m.credit!==m.debit;if(m.amount<0&&!sep)return[];
@@ -955,7 +968,7 @@ function txs(){
     else{a=amt(r[m.amount]);const raw=String(r[m.amount]??'').trim();
       if(hasNeg||/^\+/.test(raw))inc=a>0;
       else{const dd=m.dir>=0?dirOf(r[m.dir]):null;inc=dd===null?true:dd}}
-    return{i,date:m.date>=0?String(r[m.date]??'').trim():'',a:Math.abs(a),inc,partner:m.partner>=0?String(r[m.partner]??'').trim():'',memo:m.memo>=0?String(r[m.memo]??'').trim():'',typ:ti>=0?String(r[ti]??''):'',acct:'OTP',dev:'HUF',bal:m.bal>=0?amt(r[m.bal]):NaN,kind:''}}).filter(t=>t.a>0&&!isNaN(t.a));
+    return{i,date:m.date>=0?String(r[m.date]??'').trim():'',a:Math.abs(a),inc,partner:m.partner>=0?String(r[m.partner]??'').trim():'',memo:m.memo>=0?String(r[m.memo]??'').trim():'',typ:ti>=0?String(r[ti]??''):'',acct:impAcct(),dev:accOf(impAcct()).dev,bal:m.bal>=0?amt(r[m.bal]):NaN,kind:''}}).filter(t=>t.a>0&&!isNaN(t.a));
 }
 /* Revolut-kivonat */
 const RK={type:['type','tipus'],product:['product','termek'],start:['started date','kezdes','kezdo'],done:['completed date','befejez','teljesit'],desc:['description','leiras'],amount:['amount','osszeg'],fee:['fee','dij'],cur:['currency','penznem'],state:['state','allapot'],bal:['balance','egyenleg']};
@@ -1004,16 +1017,16 @@ function match(){
     if(/zsebekbe|zsebbol|zseb(e|be)\b/.test(txt)){if(t.acct!=='OTP')addTr(t,t.inc?'NINCS':t.acct,t.inc?t.acct:'NINCS',t.a,t.a);continue}
     const ty=' '+norm(t.typ||'')+' ';
     // átvezetések
-    if(t.acct==='OTP'&&/ertekpapir/.test(ty+txt)){if(t.inc)addTr(t,'OTPEP','OTP',t.a,0);else addTr(t,'OTP','OTPEP',t.a,0);continue}
-    if(t.acct==='OTP'&&t.inc&&(/keszpenz befizet/.test(ty)||norm(t.partner)==='otp')){addTr(t,'KESZP','OTP',t.a,0);continue}
-    if(t.acct==='OTP'&&!t.inc&&/keszpenzfelvet|kp felvet/.test(ty)){addTr(t,'OTP','KESZP',t.a,0);continue}
-    if(t.acct==='OTP'&&/^ ?wl /.test(' '+norm(t.memo))){if(t.inc)addTr(t,'LY','OTP',conv(t.a,'HUF','EUR'),t.a);else addTr(t,'OTP','LY',t.a,conv(t.a,'HUF','EUR'));continue}
-    if(t.acct==='OTP'&&!t.inc&&/revolut/.test(txt)){addTr(t,'OTP','REV_HUF',t.a,0);continue}
-    if(t.kind==='topup'&&t.inc){const dd=dayNo(d),x=S.atvezetesek.concat(imp.tr.map(y=>y.r)).find(y=>!trUsed.has(y)&&y.honnan==='OTP'&&y.hova===t.acct&&Math.abs(num(y.osszeg)-t.a)<=Math.max(1,num(y.osszeg)*0.025)&&Math.abs(dayNo(y)-dd)<=5);
+    if(isBank(t.acct)&&/ertekpapir/.test(ty+txt)){if(t.inc)addTr(t,'OTPEP',t.acct,t.a,0);else addTr(t,t.acct,'OTPEP',t.a,0);continue}
+    if(isBank(t.acct)&&t.inc&&(/keszpenz befizet/.test(ty+txt)||norm(t.partner)==='otp')){addTr(t,'KESZP',t.acct,t.a,0);continue}
+    if(isBank(t.acct)&&!t.inc&&/keszpenzfelvet|kp felvet|\batm\b/.test(ty+txt)){addTr(t,t.acct,'KESZP',t.a,0);continue}
+    if(isBank(t.acct)&&/^ ?wl /.test(' '+norm(t.memo))){if(t.inc)addTr(t,'LY',t.acct,conv(t.a,'HUF','EUR'),t.a);else addTr(t,t.acct,'LY',t.a,conv(t.a,'HUF','EUR'));continue}
+    if(isBank(t.acct)&&!t.inc&&/revolut/.test(txt)){addTr(t,t.acct,'REV_HUF',t.a,0);continue}
+    if(t.kind==='topup'&&t.inc){const dd=dayNo(d),x=S.atvezetesek.concat(imp.tr.map(y=>y.r)).find(y=>!trUsed.has(y)&&isBank(y.honnan)&&y.hova===t.acct&&Math.abs(num(y.osszeg)-t.a)<=Math.max(1,num(y.osszeg)*0.025)&&Math.abs(dayNo(y)-dd)<=5);
       if(x){trUsed.add(x);imp.dup++;if(Math.abs(num(x.osszeg)-t.a)>=1){if(x.id)imp.trFix.push({id:x.id,osszegCel:t.a});else x.osszegCel=t.a}continue}
-      addTr(t,'OTP',t.acct,t.dev==='HUF'?t.a:conv(t.a,t.dev,'HUF'),t.dev==='HUF'?0:t.a);continue}
+      {const src=(ACC.find(a=>isBank(a.id))||{id:'NINCS'}).id;addTr(t,src,t.acct,t.dev==='HUF'?t.a:conv(t.a,t.dev,'HUF'),t.dev==='HUF'?0:t.a)}continue}
     if(/lightyear/.test(txt)){if(t.inc)addTr(t,'LY',t.acct,conv(t.a,t.dev,'EUR'),t.a);else addTr(t,t.acct,'LY',t.a,conv(t.a,t.dev,'EUR'));continue}
-    if(!t.inc&&(t.kind==='atm'||(t.acct==='OTP'&&catOf(t.partner,t.memo)==='Készpénzfelvétel'))){addTr(t,t.acct,'KESZP',t.a,conv(t.a,t.dev,'HUF'));continue}
+    if(!t.inc&&(t.kind==='atm'||(isBank(t.acct)&&catOf(t.partner,t.memo)==='Készpénzfelvétel'))){addTr(t,t.acct,'KESZP',t.a,conv(t.a,t.dev,'HUF'));continue}
     // persely
     const pn=potName(t,t.inc?'out':'in');
     if(pn){if(S.perselymozgas.some(m=>m.megj===bkey(t))){imp.dup++;continue}imp.pots.push({t,nev:pn,osszeg:t.inc?-t.a:t.a,szamla:t.acct});continue}
@@ -1038,7 +1051,7 @@ function renderImp(){
   $('#imapw').hidden=!imp.head.length||!!imp.rev;
   $('#imap').innerHTML=Object.keys(IL).map(k=>`<label>${IL[k]}<select data-k="${k}"><option value="-1">–</option>${imp.head.map((h,j)=>`<option value="${j}"${imp.map[k]===j?' selected':''}>${esc(h)}</option>`).join('')}</select></label>`).join('');
   if(!imp.head.length&&!imp.rev){$('#iinfo').textContent='';$('#ires').innerHTML='';$('#iapply').hidden=true;return}
-  $('#iinfo').textContent=(imp.rev?`Revolut-kivonat, ${imp.rev.length} teljesült tétel`:`OTP-kivonat, ${imp.data.length} sor`)+`. ${imp.dup?imp.dup+' tétel már szerepel az appban, azokat kihagyom. ':''}${imp.revSkip?imp.revSkip+' nem HUF/EUR tételt kihagytam. ':''}`+(!imp.rev&&imp.map.amount<0?'Nem találtam az összeg oszlopát – állítsd be az Oszlopok alatt.':'');
+  $('#iinfo').textContent=(imp.rev?`Revolut-kivonat, ${imp.rev.length} teljesült tétel`:`Bankkivonat (${accOf(impAcct()).nev}), ${imp.data.length} sor`)+`. ${imp.dup?imp.dup+' tétel már szerepel az appban, azokat kihagyom. ':''}${imp.revSkip?imp.revSkip+' nem HUF/EUR tételt kihagytam. ':''}`+(!imp.rev&&imp.map.amount<0?'Nem találtam az összeg oszlopát – állítsd be az Oszlopok alatt.':'');
   if(!imp.rev&&imp.map.amount<0)$('#imapw').open=true;
   const tline=(t,minus)=>`<div class="t"><span class="${minus?'minus':'plus'}">${minus?'−':'+'}${esc(ftd(t.a,t.dev||'HUF'))}</span> · ${esc(t.partner||'ismeretlen partner')} <span class="tx">${esc(accOf(t.acct).nev)}</span></div><div class="tx">${esc(t.date)}${t.memo?' · '+esc(t.memo):''}</div>`;
   const sec=(key,title,sub,items)=>items.length?`<div class="mt" style="border-bottom:0;padding-bottom:0"><input type="checkbox" id="io_${key}" data-o="${key}"${imp.opt[key]?' checked':''}><label for="io_${key}" style="color:var(--ink);font-size:16px"><span class="t">${title}</span><span class="tx">${sub}</span></label><span></span></div><details style="margin:0 0 6px 38px"><summary>Tételek megtekintése</summary>${items}</details>`:'';
@@ -1054,7 +1067,9 @@ function renderImp(){
 }
 function cnt(){const o=imp.opt;return (imp.trFix||[]).length+(o.pair?imp.props.reduce((s,p)=>s+p.items.length,0):0)+(o.newin?imp.un.length:0)+(o.out?imp.out.length:0)+(o.tr?imp.tr.length:0)+(o.pots?imp.pots.length:0)+(o.loans?imp.loans.length:0)}
 function updApply(){const n=cnt();$('#iapply').hidden=!n&&!Object.keys(imp.bals||{}).length;$('#iapply').textContent='Importálás ('+n+' tétel)'}
-for(const b of $$('.bankbtn'))b.addEventListener('click',()=>{if(imp.head.length||imp.rev){match();renderImp()}$('#iov').hidden=false});
+function fillIAcc(pref){const el=$('#i_acc');const cur=pref||el.value||imp.acct;el.innerHTML=ACC.filter(a=>isBank(a.id)&&!a.rejtett).map(a=>`<option value="${a.id}">${esc(a.nev)}</option>`).join('');if(cur&&isBank(cur))el.value=cur}
+$('#i_acc').addEventListener('change',()=>{imp.acct=$('#i_acc').value;if(imp.head.length){match();renderImp()}});
+for(const b of $$('.bankbtn'))b.addEventListener('click',()=>{fillIAcc();if(imp.head.length||imp.rev){match();renderImp()}$('#iov').hidden=false});
 $('#iclose').addEventListener('click',()=>{$('#iov').hidden=true});
 $('#ifile').addEventListener('change',async e=>{
   const fl=e.target.files[0];if(!fl)return;$('#iinfo').textContent='Beolvasás…';
@@ -1190,7 +1205,7 @@ function accBal(id){
   for(const u of S.ugyletek)if(u.szamla===id&&ok(u))b+=(u.tipus==='eladas'?1:-1)*conv(u.ar*u.db,u.deviza,dev);
   return b}
 const accTotalHUF=()=>ACC.reduce((s,a)=>s+huf(accBal(a.id),a.dev),0);
-function fillAccSel(){const o=ACC.map(a=>`<option value="${a.id}">${esc(a.nev)}</option>`).join('')+NINCS_OPT;for(const el of $$('.accsel')){const v=el.value;if(el.dataset.f!=='1'){el.innerHTML=o;el.dataset.f='1'}if(v)el.value=v}}
+function fillAccSel(){const o=ACC.filter(a=>!a.rejtett).map(a=>`<option value="${a.id}">${esc(a.nev)}</option>`).join('')+NINCS_OPT;for(const el of $$('.accsel')){const v=el.value;if(el.dataset.f!=='1'){el.innerHTML=o;el.dataset.f='1'}if(v)el.value=v}}
 function loansBy(){const by={};for(const r of S.kiadasok)if(r.kolcson){const k=r.kinek||'Ismeretlen';(by[k]??=[]).push(r)}return Object.entries(by).map(([n,l])=>({n,l,left:l.reduce((a,r)=>a+huf(loanLeft(r),r.deviza),0),all:xsumAll(l)})).sort((a,b)=>b.left-a.left)}
 const xsumAll=l=>l.reduce((s,r)=>s+huf(r.osszeg,r.deviza),0);
 function renderLoansOv(){
@@ -1200,7 +1215,7 @@ function renderLoansOv(){
   $('#wtot').textContent=ft(tot);$('#wtot').className='big num '+(tot<0?'minus':'');
   $('#wmeta').textContent=`Számlák ${ft(acc)} · perselyek ${ft(potT)} · részvények ${ft(stT)}`;
   const row=(n,v,cls,i)=>`<div class="wrow"><span>${i?ic(i):''}${esc(n)}</span><span class="num ${cls||(v<0?'minus':'')}">${v==null?'nincs ár':esc(typeof v==='string'?v:ft(v))}</span></div>`;
-  let w='<div class="wgrp">Számlák</div>'+ACC.map(a=>{const b=accBal(a.id);return row(a.nev,a.dev==='HUF'?b:ftd(b,a.dev)+' ≈ '+ft(huf(b,a.dev)),b<0?'minus':'',AIC[a.id])}).join('');
+  let w='<div class="wgrp">Számlák</div>'+ACC.filter(a=>!a.rejtett||Math.abs(accBal(a.id))>0.5).map(a=>{const b=accBal(a.id);return row(a.nev,a.dev==='HUF'?b:ftd(b,a.dev)+' ≈ '+ft(huf(b,a.dev)),b<0?'minus':'',AIC[a.id])}).join('');
   if(pots.length)w+='<div class="wgrp">Perselyek</div>'+pots.map(p=>row(p.n,p.v,'','coin')).join('');
   if(stk.length)w+='<div class="wgrp">Részvények</div>'+stk.map(x=>row(x.n,x.v,'','trend')).join('');
   if(lo>0.5)w+='<div class="wgrp">Kölcsönadva (még jön, nincs benne az összegben)</div>'+row('Összesen',lo,'later','heart');
@@ -1209,17 +1224,17 @@ function renderLoansOv(){
 function renderAcc(){
   const tot=accTotalHUF(),L=loansBy();
   $('#aall').textContent=ft(tot);$('#aall').className='num '+(tot<0?'minus':'');$('#aloan').textContent=ft(L.reduce((a,o)=>a+Math.max(0,o.left),0));
-  $('#acclist').innerHTML=ACC.map(a=>{const st=S.szamlak.find(d=>d.id===a.id)||{},b=accBal(a.id);
+  $('#acclist').innerHTML=ACC.slice().sort((x,y)=>(x.rejtett?1:0)-(y.rejtett?1:0)).map(a=>{const st=S.szamlak.find(d=>d.id===a.id)||{},b=accBal(a.id);
     let chk='';if(st.bankEgy!=null&&st.bankEgy!==''){const d=b-num(st.bankEgy);chk=`<div class="chk">Bank szerint (${esc(st.bankDatum||'')}): ${esc(ftd(num(st.bankEgy),a.dev))} · ${Math.abs(d)<1?'<b>egyezik</b>':'eltérés: <b>'+esc(ftd(d,a.dev))+'</b>'}</div>`}
-    const imp=a.id==='OTP'||a.id.startsWith('REV');
-    return `<div class="acc"><div class="t">${esc(a.nev)}</div><div class="num ${b<0?'minus':''}">${esc(ftd(b,a.dev))}</div>${a.dev!=='HUF'?`<div class="tx">≈ ${ft(huf(b,a.dev))}</div>`:''}<div class="tx">${st.nyitoDatum?'Nyitóegyenleg '+esc(st.nyitoDatum)+': '+esc(ftd(num(st.nyito),a.dev)):'Nincs nyitóegyenleg megadva'}</div>${chk}<div class="acts">${imp?`<button class="pbtn sm" data-imp="${a.id}">Kivonat behúzása</button>`:''}${a.id==='KESZP'?`<button class="pbtn sm" data-cash="1">Egyeztetés</button><button class="gbtn sm" data-cx="1">+ Kiadás</button>`:''}<button class="gbtn sm" data-open="${a.id}">Beállítás</button></div></div>`}).join('');
+    const imp=isBank(a.id)||a.id.startsWith('REV');
+    return `<div class="acc${a.rejtett?' hid':''}"><div class="t">${ic(AIC[a.id]||'bank')}${esc(a.nev)}${a.rejtett?' <span class="tx">(rejtett)</span>':''}</div><div class="num ${b<0?'minus':''}">${esc(ftd(b,a.dev))}</div>${a.dev!=='HUF'?`<div class="tx">≈ ${ft(huf(b,a.dev))}</div>`:''}<div class="tx">${st.nyitoDatum?'Nyitóegyenleg '+esc(st.nyitoDatum)+': '+esc(ftd(num(st.nyito),a.dev)):'Nincs nyitóegyenleg megadva'}</div>${chk}<div class="acts">${imp?`<button class="pbtn sm" data-imp="${a.id}">Kivonat behúzása</button>`:''}${a.id==='KESZP'?`<button class="pbtn sm" data-cash="1">Egyeztetés</button><button class="gbtn sm" data-cx="1">+ Kiadás</button>`:''}<button class="gbtn sm" data-open="${a.id}">Beállítás</button></div></div>`}).join('');
   const T=sortR(S.atvezetesek);
   $('#trlist').innerHTML=T.length?T.map(t=>{const f=accOf(t.honnan),h=accOf(t.hova);return `<div class="row" data-tr="${esc(t.id)}" tabindex="0"><div class="day">${esc(t.nap||'–')}<small>${esc(MS[t.ho-1]||'')}</small></div><div><div class="t">${esc(f.nev)} → ${esc(h.nev)}</div><div class="sub">${esc([t.ev,t.megj].filter(Boolean).join(' · '))}</div></div><div class="amt"><span class="num">${esc(ftd(num(t.osszeg),f.dev))}</span>${f.dev!==h.dev?`<span class="tx">→ ${esc(ftd(num(t.osszegCel)||conv(t.osszeg,f.dev,h.dev),h.dev))}</span>`:''}</div></div>`}).join(''):'<div class="empty">Még nincs átvezetés.</div>';
 }
 let aMode='',aRef=null;
 function sheetA(title,info,html,ok,del){$('#atitle').textContent=title;$('#ainfo').textContent=info||'';$('#ag').innerHTML=html;$('#a_ok').textContent=ok||'Mentés';$('#a_del').hidden=!del;$('#aov').hidden=false;setTimeout(()=>{const i=$('#ag input');if(i)i.focus()},30)}
 const NINCS_OPT='<option value="NINCS">– nem követett / kívülről –</option>';
-const accOpts=(only)=>ACC.filter(a=>!only||only(a)).map(a=>`<option value="${a.id}">${esc(a.nev)}</option>`).join('')+NINCS_OPT;
+const accOpts=(only)=>ACC.filter(a=>!a.rejtett&&(!only||only(a))).map(a=>`<option value="${a.id}">${esc(a.nev)}</option>`).join('')+NINCS_OPT;
 const dateFields=(v)=>`<label>Év<input id="a_ev" type="number" inputmode="numeric" value="${esc(v?.ev||now.getFullYear())}"></label><label>Hónap<select id="a_ho">${monthOpts()}</select></label><label>Nap<input id="a_nap" type="text" inputmode="numeric" value="${esc(v?v.nap||'':now.getDate())}"></label>`;
 const readDate=()=>({ev:+$('#a_ev').value||now.getFullYear(),ho:+$('#a_ho').value,nap:$('#a_nap').value.trim()});
 function askAcc(r){aMode='pay';aRef=r;sheetA('Melyik számlára jött a pénz?',`${r.tetel} · ${ft(r.osszeg)}`,`<label class="w">Számla<select id="a_acc">${accOpts()}</select></label>`,'Fizetve');$('#a_acc').value=r.szamla||'OTP'}
@@ -1227,8 +1242,8 @@ function openTr(id){const t=S.atvezetesek.find(x=>x.id===id);aMode='tr';aRef=t||
   sheetA(t?'Átvezetés szerkesztése':'Új átvezetés','Pénz a saját számláid között. Ha a két számla devizája eltér, add meg, mennyi érkezett meg.',`<label>Honnan<select id="a_from">${accOpts()}</select></label><label>Hova<select id="a_to">${accOpts()}</select></label><label>Összeg (indulási deviza)<input id="a_a" type="text" inputmode="decimal" required></label><label>Megérkezett (cél deviza)<input id="a_c" type="text" inputmode="decimal" placeholder="ha eltér"></label>${dateFields(t)}<label class="w">Megjegyzés<input id="a_m" autocomplete="off"></label>`,'Mentés',!!t);
   $('#a_ho').value=String(t?t.ho:now.getMonth()+1);$('#a_from').value=t?.honnan||'OTP';$('#a_to').value=t?.hova||'REV_HUF';$('#a_a').value=t?String(t.osszeg).replace('.',','):'';$('#a_c').value=t&&num(t.osszegCel)?String(t.osszegCel).replace('.',','):'';$('#a_m').value=t?.megj||''}
 function openOpening(id){const a=accOf(id),st=S.szamlak.find(d=>d.id===id)||{};aMode='open';aRef=id;
-  sheetA('Számla beállítása – '+a.nev,'Mennyi pénz volt a számlán egy adott nap elején? Az app az ennél korábbi tételeket nem számolja bele ennek a számlának az egyenlegébe.',`<label class="w">Számla neve<input id="a_nev" autocomplete="off" placeholder="${esc(DEFN[id]||'')}"></label><label>Összeg (${a.dev})<input id="a_a" type="text" inputmode="decimal"></label><label>Dátum<input id="a_d" type="date"></label><div class="w tx">Vagy add meg a <b>mai</b> egyenleget, és kiszámolom a nyitót:</div><label class="w">Mai egyenleg (${a.dev})<input id="a_today" type="text" inputmode="decimal" placeholder="pl. a bankapp szerint"></label>`);
-  $('#a_nev').value=st.nev||'';$('#a_a').value=st.nyito!=null?String(st.nyito).replace('.',','):'';const t=new Date();$('#a_d').value=st.nyitoDatum||`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`}
+  sheetA('Számla beállítása – '+a.nev,'Mennyi pénz volt a számlán egy adott nap elején? Az app az ennél korábbi tételeket nem számolja bele ennek a számlának az egyenlegébe.',`<label class="w">Számla neve<input id="a_nev" autocomplete="off" placeholder="${esc(DEFN[id]||a.nev||'')}"></label><label class="w" style="flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px"><input type="checkbox" id="a_hide" style="width:22px;height:22px;min-height:0;accent-color:var(--btn)"> Elrejtés (nem használom ezt a számlát)</label><label>Összeg (${a.dev})<input id="a_a" type="text" inputmode="decimal"></label><label>Dátum<input id="a_d" type="date"></label><div class="w tx">Vagy add meg a <b>mai</b> egyenleget, és kiszámolom a nyitót:</div><label class="w">Mai egyenleg (${a.dev})<input id="a_today" type="text" inputmode="decimal" placeholder="pl. a bankapp szerint"></label>`);
+  $('#a_nev').value=st.nev||'';$('#a_hide').checked=!!st.rejtett;$('#a_del').hidden=!st.egyeni;$('#a_a').value=st.nyito!=null?String(st.nyito).replace('.',','):'';const t=new Date();$('#a_d').value=st.nyitoDatum||`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`}
 function openCash(){aMode='cash';aRef=null;const b=accBal('KESZP');
   sheetA('Pénztárca-egyeztetés',`Az app szerint most ${ft(b)} készpénzed van. Írd be, mennyi van valójában – a különbséget „Egyéb készpénzes költés”-ként (vagy ha több van, „Készpénz-többlet”-ként) könyvelem.`,`<label class="w">Ennyi van a tárcámban (Ft)<input id="a_a" type="text" inputmode="numeric" required></label>`,'Egyeztetés')}
 function openRepay(name){const o=loansBy().find(x=>x.n===name);if(!o)return;aMode='repay';aRef=name;
@@ -1242,9 +1257,11 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();
   if(aMode==='pay'){const r=aRef;$('#aov').hidden=true;await put('munkak',{...r,st:'fiz',szamla:$('#a_acc').value,deviza:accOf($('#a_acc').value).dev});return}
   if(aMode==='tr'){const a=num($('#a_a').value);if(!a){$('#a_a').focus();return}const from=$('#a_from').value,to=$('#a_to').value;if(from===to){toast('A két számla nem lehet ugyanaz');return}
     const r={id:aRef?.id||newId(),honnan:from,hova:to,osszeg:Math.abs(a),osszegCel:Math.abs(num($('#a_c').value))||0,...readDate(),megj:$('#a_m').value.trim(),ts:aRef?.ts||Date.now()};$('#aov').hidden=true;await put('atvezetesek',r);return}
+  if(aMode==='newacc'){const nv=$('#a_nev').value.trim();if(!nv){$('#a_nev').focus();return}$('#aov').hidden=true;const t=new Date(),d=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+    await put('szamlak',{id:'U'+newId().slice(0,10),egyeni:true,nev:nv,dev:$('#a_dev').value,bank:!!$('#a_bank').value,nyito:num($('#a_today').value)||0,nyitoDatum:d});toast('Számla létrehozva: '+nv);return}
   if(aMode==='open'){const id=aRef,st=S.szamlak.find(d=>d.id===id)||{};$('#aov').hidden=true;let ny=num($('#a_a').value);const td=$('#a_today').value.trim();
     if(td){const tmp={...st,id,nyito:0,nyitoDatum:$('#a_d').value};const keep=S.szamlak;S.szamlak=keep.filter(d=>d.id!==id).concat(tmp);const b0=accBal(id);S.szamlak=keep;ny=num(td)-b0}
-    const nv=$('#a_nev').value.trim();await put('szamlak',{...st,id,nev:nv&&nv!==DEFN[id]?nv:'',nyito:Math.round(ny*100)/100,nyitoDatum:$('#a_d').value});return}
+    const nv=$('#a_nev').value.trim();await put('szamlak',{...st,id,rejtett:$('#a_hide').checked,nev:st.egyeni?(nv||st.nev):(nv&&nv!==DEFN[id]?nv:''),nyito:Math.round(ny*100)/100,nyitoDatum:$('#a_d').value});return}
   if(aMode==='cash'){const real=num($('#a_a').value),diff=accBal('KESZP')-real;$('#aov').hidden=true;if(Math.abs(diff)<1){toast('Egyezik, nincs teendő');return}
     const d={ev:now.getFullYear(),ho:now.getMonth()+1,nap:String(now.getDate())};
     if(diff>0)await put('kiadasok',{id:newId(),...d,kat:'Egyéb',leiras:'Egyéb készpénzes költés',osszeg:Math.round(diff),szamla:'KESZP',deviza:'HUF',megj:'Pénztárca-egyeztetés',ts:Date.now()});
@@ -1255,12 +1272,16 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();
 });
 $('#a_cancel').addEventListener('click',()=>{$('#aov').hidden=true});
 $('#aov').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.hidden=true});
-$('#a_del').addEventListener('click',async()=>{$('#aov').hidden=true;if(aMode==='tr'&&aRef)await drop('atvezetesek',aRef.id)});
+$('#a_del').addEventListener('click',async()=>{$('#aov').hidden=true;if(aMode==='tr'&&aRef)await drop('atvezetesek',aRef.id);
+  if(aMode==='open'&&aRef){const id=aRef,used=[...S.munkak,...S.kiadasok,...S.perselymozgas,...S.ugyletek].some(r=>r.szamla===id)||S.atvezetesek.some(t=>t.honnan===id||t.hova===id)||S.kiadasok.some(r=>(r.vissza||[]).some(v=>v.szamla===id));
+    if(used){toast('Ezen a számlán vannak tételek – helyette rejtsd el');return}await drop('szamlak',id)}});
+$('#accnew').addEventListener('click',()=>{aMode='newacc';aRef=null;
+  sheetA('Új számla','Például egy másik bank, egy megtakarítási számla vagy egy SZÉP-kártya. A banki számlákra kivonatot is behúzhatsz.',`<label class="w">Név<input id="a_nev" required autocomplete="off" placeholder="pl. K&amp;H, CIB, Erste, SZÉP-kártya"></label><label>Deviza<select id="a_dev"><option>HUF</option><option>EUR</option><option>USD</option></select></label><label>Fajta<select id="a_bank"><option value="1">Bankszámla</option><option value="">Egyéb (pl. SZÉP-kártya, megtakarítás)</option></select></label><label class="w">Mai egyenleg (nem kötelező)<input id="a_today" type="text" inputmode="decimal" placeholder="0"></label>`,'Létrehozás')});
 $('#trnew').addEventListener('click',()=>openTr(null));
 $('#trlist').addEventListener('click',e=>{const r=e.target.closest('.row');if(r)openTr(r.dataset.tr)});
 $('#acclist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.open)openOpening(b.dataset.open);else if(b.dataset.cash)openCash();else if(b.dataset.cx)openX(null,{szamla:'KESZP',kat:'Egyéb'});
-  else if(b.dataset.imp){imp.acct=b.dataset.imp;if(imp.head.length){match();renderImp()}$('#iov').hidden=false}});
+  else if(b.dataset.imp){imp.acct=b.dataset.imp;fillIAcc(b.dataset.imp);if(imp.head.length){match();renderImp()}$('#iov').hidden=false}});
 $('#loanlist').addEventListener('click',e=>{const b=e.target.closest('[data-repay]');if(b)openRepay(b.dataset.repay)});
 
 /* ---- befektetés ---- */
