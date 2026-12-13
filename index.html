@@ -42,6 +42,7 @@ select,input,textarea{background:var(--soft);border:1px solid transparent;border
 select{padding-right:30px}
 .status{font-size:14px;color:var(--mute);padding-bottom:10px}
 .status:empty{display:none}
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:8px 0 18px}.rec{background:var(--soft);border-radius:14px;padding:12px 14px;cursor:pointer;text-align:left;border:0;color:inherit;font:inherit}.rec .t{font-weight:600}.rec .num{font-size:18px;margin:2px 0}.rec .tx{font-size:12px;color:var(--mute)}.rec.off{opacity:.5}
 .acc.hid{opacity:.55}
 .ic{width:1.05em;height:1.05em;vertical-align:-.16em;margin-right:.4em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:.85}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}.fact{background:var(--soft);border-radius:16px;padding:16px}.fact .num{font-size:24px;margin:4px 0 2px}.fact .tx{font-size:13px;color:var(--mute)}.cmp{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;font-weight:500}.cmp .ic{opacity:1}
@@ -201,6 +202,9 @@ select{padding-right:30px}
     <div><div class="lbl">Előjegyzett</div><div class="num later" id="ielo">–</div></div>
     <div><div class="lbl">Összesen</div><div class="num" id="iall">–</div><div class="hint" id="imeta" style="margin:2px 0 0"></div></div>
   </div>
+  <div class="listhead" style="margin-bottom:4px"><h2 data-ic="repeat">Fix havi fizetés</h2><button class="gbtn" data-recnew="be">+ Fizetés</button></div>
+  <p class="hint">Ha havonta fix összeg érkezik (pl. munkabér), add meg egyszer: minden hónapban a beállított napon magától bekerül. Előtte „várható”, a napján „beérkezett” lesz.</p>
+  <div class="recs" id="reclist_be"></div>
   <div class="listhead">
     <h2>Munkák</h2>
     <button class="gbtn" id="ledbtn" hidden>Elszámolás behúzása</button>
@@ -226,6 +230,9 @@ select{padding-right:30px}
     <div><div class="lbl">Legnagyobb tétel</div><div class="num minus" id="xtop">–</div></div>
     <div><div class="lbl">Ügyfél téríti</div><div class="num" id="xref">–</div></div>
   </div>
+  <div class="listhead" style="margin-bottom:4px"><h2 data-ic="repeat">Előfizetések</h2><button class="gbtn" data-recnew="ki">+ Előfizetés</button></div>
+  <p class="hint" id="recsum_ki">Netflix, Spotify, telefon, edzőterem, lakbér… Add meg egyszer, és minden hónapban a beállított napon magától bekerül a kiadások közé.</p>
+  <div class="recs" id="reclist_ki"></div>
   <div class="listhead" style="margin-bottom:4px">
     <h2>Csoportok</h2>
     <button class="gbtn" id="gnew">+ Új csoport</button>
@@ -541,7 +548,7 @@ const KATS=['Üzemanyag','Autó','Utazás','Étel','Bevásárlás','Eszköz','Sz
 const realX=l=>l.filter(r=>r.kat!=='Átvezetés'&&!r.kolcson);
 const TABS=['attekintes','bevetel','kiadas','szamlak','befektetes'];
 const now=new Date();
-const S={munkak:[],kiadasok:[],perselyek:[],perselymozgas:[],reszvenyek:[],arfolyam:[],szamlak:[],atvezetesek:[],ugyletek:[]};
+const S={rendszeres:[],beallitasok:[],munkak:[],kiadasok:[],perselyek:[],perselymozgas:[],reszvenyek:[],arfolyam:[],szamlak:[],atvezetesek:[],ugyletek:[]};
 let db=null,loaded=false,editId=null,editSt='var',xId=null,undoFn=null,tt=null,tab='attekintes';
 const f={ev:now.getFullYear(),ho:0,ug:'',st:'',q:'',kat:'',xq:'',grp:''};
 let selMode=false,picked=new Set(),gmode='',pendingGroup='',xOrig='';
@@ -554,7 +561,7 @@ const per=()=>(f.ho?M[f.ho-1]+' ':'')+(f.ev||'minden év');
 const NAPI_ORA=8;
 const napokOf=r=>Math.max(1,Math.round(num(r&&r.napok))||1);
 const defOra=r=>NAPI_ORA*napokOf(r);
-const oraEff=r=>r.magan||r.osszesito?0:(num(r.ora)||defOra(r));
+const oraEff=r=>r.magan||r.osszesito||r.fizetes?0:(num(r.ora)||defOra(r));
 function sums(l){const s={fiz:0,var:0,elo:0,ko:0,ora:0,n:l.length};for(const r of l){s[r.st]=(s[r.st]||0)+huf(r.osszeg,r.deviza);s.ko+=num(r.koltseg);s.ora+=oraEff(r)}return s}
 const xsum=l=>l.reduce((s,r)=>s+huf(r.osszeg,r.deviza),0);
 function clients(){return [...new Set([...S.munkak.map(r=>r.ugyfel),...S.kiadasok.map(r=>r.ugyfel)].filter(Boolean).concat(KNOWN))].sort((a,b)=>a.localeCompare(b,'hu'))}
@@ -605,7 +612,7 @@ function renderOv(){
   renderClients();renderKats();renderLoansOv();
 }
 const BENZIN={'2023-8':630,'2023-9':650,'2023-10':640,'2023-11':610,'2023-12':590,'2024-1':575,'2024-2':595,'2024-3':615,'2024-4':635,'2024-5':620,'2024-6':610,'2024-7':616,'2024-8':605,'2024-9':585,'2024-10':590,'2024-11':605,'2024-12':610,'2025-1':620,'2025-2':615,'2025-3':595,'2025-4':585,'2025-5':570,'2025-6':575,'2025-7':580,'2025-8':575,'2025-9':575,'2025-10':577,'2025-11':575,'2025-12':572,'2026-1':563,'2026-2':564,'2026-3':575,'2026-4':590,'2026-5':595,'2026-6':595,'2026-7':592,'2026-8':595,'2026-9':625,'2026-10':632,'2026-11':600,'2026-12':583};
-const FOGY=6.5;
+const fogy=()=>num((S.beallitasok.find(d=>d.id==='alap')||{}).fogy)||6.5;
 const AVG={kmEv:12000,brOra:Math.round(737400/168)};
 function perMonths(){const all=[...S.munkak,...S.kiadasok];if(f.ev&&f.ho)return 1;if(f.ev)return f.ev===now.getFullYear()?now.getMonth()+1:12;
   const k=all.map(r=>(+r.ev)*12+(+r.ho)).filter(Boolean);return k.length?Math.max(1,Math.max(...k)-Math.min(...k)+1):1}
@@ -616,10 +623,10 @@ function renderFacts(s){
   const P=perMonths(),out=[],card=(i,l,n,t,c)=>`<div class="fact"><div class="lbl">${ic(i)}${l}</div><div class="num">${n}</div><div class="tx">${t}</div>${c||''}</div>`;
   const fuel=S.kiadasok.filter(r=>inP(r)&&r.kat==='Üzemanyag'&&!r.kolcson);let l=0,ftot=0;
   for(const r of fuel){const a=huf(r.osszeg,r.deviza);ftot+=a;l+=a/(BENZIN[r.ev+'-'+r.ho]||590)}
-  const km=l/FOGY*100;
-  out.push(card('car','Autóval megtett út',fuel.length?'≈ '+nf.format(Math.round(km/10)*10)+' km':'–',fuel.length?`${nf.format(Math.round(l))} liter benzin, ${ft(ftot)} tankolásból · havi átlagos benzinárral, ${String(FOGY).replace('.',',')} l/100 km-rel számolva`:'Ebben az időszakban nincs üzemanyag-kiadás.',fuel.length?cmp(km/(AVG.kmEv*P/12),'a magyar autósok átlagához képest (≈ '+nf.format(Math.round(AVG.kmEv*P/12))+' km ennyi idő alatt)'):''));
-  const ora=s.ora||0,inc=s.fiz+s.var+s.elo;
-  if(ora&&inc)out.push(card('clock','Átlagos órabéred',ft(inc/ora),`${nf.format(ora)} munkaóra, ${s.n} munka alapján`,cmp(inc/ora/AVG.brOra,'a magyar bruttó átlagbér órára vetítve (≈ '+ft(AVG.brOra)+')')));
+  const FOGY=fogy(),km=l/FOGY*100;
+  out.push(card('car','Autóval megtett út',fuel.length?'≈ '+nf.format(Math.round(km/10)*10)+' km':'–',fuel.length?`${nf.format(Math.round(l))} liter benzin, ${ft(ftot)} tankolásból · havi átlagos benzinárral, ${String(FOGY).replace('.',',')} l/100 km-rel számolva <button class="gbtn sm" data-fogy="1" style="margin-top:8px">Fogyasztás módosítása</button>`:'Ebben az időszakban nincs üzemanyag-kiadás. <button class="gbtn sm" data-fogy="1" style="margin-top:8px">Fogyasztás: '+String(fogy()).replace('.',',')+' l/100 km</button>',fuel.length?cmp(km/(AVG.kmEv*P/12),'a magyar autósok átlagához képest (≈ '+nf.format(Math.round(AVG.kmEv*P/12))+' km ennyi idő alatt)'):''));
+  const ws=sums(S.munkak.filter(r=>inP(r)&&isWork(r)&&!r.fizetes)),ora=ws.ora||0,inc=ws.fiz+ws.var+ws.elo;
+  if(ora&&inc)out.push(card('clock','Átlagos órabéred',ft(inc/ora),`${nf.format(ora)} munkaóra, ${ws.n} munka alapján (a fix fizetés nélkül)`,cmp(inc/ora/AVG.brOra,'a magyar bruttó átlagbér órára vetítve (≈ '+ft(AVG.brOra)+')')));
   const X=S.kiadasok.filter(r=>inP(r)&&!r.kolcson&&r.kat!=='Átvezetés'&&r.kat!=='Átutalás'&&r.leiras);
   const by={};for(const r of X)(by[r.leiras]??=[]).push(r);const places=Object.values(by);
   const top=Object.entries(by).sort((a,b)=>b[1].length-a[1].length||xsum(b[1])-xsum(a[1]))[0];
@@ -649,6 +656,7 @@ function renderKats(){
   const mx=Math.max(1,...arr.map(o=>o.t));
   $('#klist').innerHTML=arr.length?arr.map(o=>`<button class="crow" data-k="${esc(o.k)}"><div class="ch"><span class="cn">${ic(KIC[o.k]||'tag')}${esc(o.k)}</span><span class="num minus">${ft(o.t)}</span></div><div class="bar" style="width:${Math.max(4,o.t/mx*100)}%"><i class="b-x" style="width:100%"></i></div><div class="cs"><span>${o.n} tétel</span>${o.ref?`<span>ebből ügyfél téríti: ${ft(o.ref)}</span>`:''}</div></button>`).join(''):empty('Ebben az időszakban nincs rögzített kiadás. A Kiadás lapon vehetsz fel újat.');
 }
+$('#facts').addEventListener('click',e=>{if(!e.target.closest('[data-fogy]'))return;aMode='fogy';aRef=null;sheetA('Autó fogyasztása','Ennyivel számolja a tankolásokból a megtett kilométereket. Átlagos fogyasztás liter / 100 km-ben.',`<label class="w">Fogyasztás (l/100 km)<input id="a_a" type="text" inputmode="decimal" required></label>`);$('#a_a').value=String(fogy()).replace('.',',')});
 $('#clist').addEventListener('click',e=>{const b=e.target.closest('.crow');if(!b)return;f.ug=b.dataset.c;location.hash='bevetel';if(tab!=='bevetel')setTab('bevetel')});
 $('#klist').addEventListener('click',e=>{const b=e.target.closest('.crow');if(!b)return;f.kat=b.dataset.k;location.hash='kiadas';if(tab!=='kiadas')setTab('kiadas')});
 
@@ -659,7 +667,30 @@ IC.up='M12 19V5M6 11l6-6 6 6';IC.down='M12 5v14M6 13l6 6 6-6';IC.eq='M5 9h14M5 1
 const ic=(n,c)=>IC[n]?`<svg class="ic${c?' '+c:''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`:'';
 const KIC={'Üzemanyag':'fuel','Autó':'car','Utazás':'plane','Étel':'food','Bevásárlás':'cart','Eszköz':'cam','Szoftver':'screen','Előfizetés':'repeat','Szórakozás':'ticket','Trafik':'smoke','Díjak és adók':'receipt','Átutalás':'swap','Készpénzfelvétel':'cash','Átvezetés':'swap','Bérlés':'key','Egyéb':'dots'};
 const AIC={OTP:'bank',REV_HUF:'card',REV_EUR:'card',KESZP:'cash',LY:'trend',OTPEP:'trend',NINCS:'dots'};
-function renderIn(){
+/* ---- rendszeres tételek: fix fizetés és előfizetések ---- */
+const ymKey=(y,m)=>y+'-'+String(m).padStart(2,'0');
+function recNext(r){const t=new Date();let y=t.getFullYear(),m=t.getMonth()+1;const dd=Math.min(+r.nap||1,new Date(y,m,0).getDate());if(t.getDate()>dd){m++;if(m>12){m=1;y++}}return y+'. '+(M[m-1]||'').toLowerCase()+' '+Math.min(+r.nap||1,new Date(y,m,0).getDate())+'.'}
+function renderRecs(tip){const el=$('#reclist_'+tip);if(!el)return;const l=S.rendszeres.filter(r=>r.tipus===tip).sort((a,b)=>(a.ts||0)-(b.ts||0));
+  el.innerHTML=l.length?l.map(r=>`<button class="rec${r.aktiv===false?' off':''}" data-rec="${esc(r.id)}"><div class="t">${esc(r.nev)}</div><div class="num ${tip==='be'?'plus':'minus'}">${tip==='be'?'+':'−'}${ft(r.osszeg)}</div><div class="tx">${r.aktiv===false?'szünetel':'minden hónap '+esc(r.nap)+'. napján · következő: '+esc(recNext(r))} · ${esc(accOf(r.szamla).nev)}${tip==='ki'&&r.kat?' · '+esc(r.kat):''}</div></button>`).join(''):'';
+  if(tip==='ki'){const on=l.filter(r=>r.aktiv!==false),t=on.reduce((a,r)=>a+num(r.osszeg),0);$('#recsum_ki').textContent=on.length?`${on.length} aktív előfizetés · havonta ${ft(t)}, évente ${ft(t*12)}`:'Netflix, Spotify, telefon, edzőterem, lakbér… Add meg egyszer, és minden hónapban a beállított napon magától bekerül a kiadások közé.'}}
+const recMade=new Set();let recBusy=false;
+async function genRec(){if(!loaded||recBusy)return;recBusy=true;try{const t=new Date(),cy=t.getFullYear(),cm=t.getMonth()+1,cd=t.getDate();
+  for(const r of S.rendszeres){if(r.aktiv===false||!num(r.osszeg))continue;const [ky,km]=String(r.kezdet||ymKey(cy,cm)).split('-').map(Number);let y=ky,m=km,guard=0;
+    while((y<cy||(y===cy&&m<=cm))&&guard++<240){const key=r.id+':'+ymKey(y,m),day=Math.min(+r.nap||1,new Date(y,m,0).getDate()),due=y<cy||m<cm||day<=cd;
+      const coll=r.tipus==='be'?'munkak':'kiadasok',ex=S[coll].find(x=>x.rend===key);
+      if(!ex&&!recMade.has(key)&&(due||r.tipus==='be')){recMade.add(key);const base={id:newId(),ev:y,ho:m,nap:String(day),osszeg:num(r.osszeg),szamla:r.szamla||'OTP',deviza:accOf(r.szamla||'OTP').dev,rend:key,ts:Date.now()};
+        if(r.tipus==='be')await put('munkak',{...base,ugyfel:r.nev,tetel:'Fizetés',st:due?'fiz':'var',fizetes:true,ora:0,koltseg:0,megj:'Fix havi fizetés'});
+        else await put('kiadasok',{...base,kat:r.kat||'Előfizetés',leiras:r.nev,ugyfel:'',megj:'Előfizetés'})}
+      else if(ex&&r.tipus==='be'&&ex.st==='var'&&due&&!recMade.has(key+'f')){recMade.add(key+'f');await put('munkak',{...ex,st:'fiz'})}
+      m++;if(m>12){m=1;y++}}}}finally{recBusy=false}}
+function recDup(t,inc){const d=tDate(t),coll=inc?S.munkak:S.kiadasok;return coll.some(x=>x.rend&&+x.ev===+d.ev&&+x.ho===+d.ho&&Math.abs(num(x.osszeg)-t.a)<=Math.max(1,t.a*0.03))}
+function openRec(id,tip){const r=S.rendszeres.find(x=>x.id===id);tip=r?r.tipus:tip;aMode='rec';aRef={id:r?.id,tip,old:r};const t=new Date();
+  sheetA((r?'':'Új ')+(tip==='be'?'fix havi fizetés':'előfizetés'),tip==='be'?'Minden hónapban ezen a napon kerül be. Ha a bankkivonatban is ott van, nem veszi fel kétszer.':'Minden hónapban ezen a napon kerül be a kiadások közé. Ha a bankkivonatban is ott van, nem veszi fel kétszer.',
+   `<label class="w">${tip==='be'?'Kitől (munkáltató)':'Név'}<input id="r_nev" required autocomplete="off" placeholder="${tip==='be'?'pl. Cégem Kft.':'pl. Netflix, Spotify, telefon'}"></label><label>Összeg (Ft)<input id="r_a" type="text" inputmode="numeric" required></label><label>Hónap hányadik napján?<input id="r_nap" type="text" inputmode="numeric" required placeholder="1–31"></label><label>${tip==='be'?'Erre a számlára jön':'Erről a számláról megy'}<select id="r_acc">${accOpts()}</select></label>${tip==='ki'?`<label>Kategória<select id="r_kat">${KATS.map(k=>`<option>${esc(k)}</option>`).join('')}</select></label>`:''}<label>Mikortól?<input id="r_k" type="month"></label><label class="w" style="flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px"><input type="checkbox" id="r_on" style="width:22px;height:22px;min-height:0;accent-color:var(--btn)"> Aktív (kikapcsolva szünetel, a régi tételek megmaradnak)</label>`,'Mentés',!!r);
+  $('#r_nev').value=r?.nev||'';$('#r_a').value=r?nf.format(num(r.osszeg)):'';$('#r_nap').value=r?.nap||'';$('#r_acc').value=r?.szamla||(ACC.find(a=>isBank(a.id)&&!a.rejtett)||ACC[0]).id;if($('#r_kat'))$('#r_kat').value=r?.kat||'Előfizetés';$('#r_k').value=r?.kezdet||ymKey(t.getFullYear(),t.getMonth()+1);$('#r_on').checked=r?r.aktiv!==false:true;
+  if(r)$('#r_k').disabled=true}
+document.addEventListener('click',e=>{const n=e.target.closest('[data-recnew]');if(n){openRec(null,n.dataset.recnew);return}const b=e.target.closest('[data-rec]');if(b)openRec(b.dataset.rec)});
+function renderIn(){renderRecs('be');
   const s=sums(S.munkak.filter(r=>inP(r)&&isWork(r)&&(!f.ug||r.ugyfel===f.ug)));
   $('#ilabel').textContent='Beérkezett · '+per()+(f.ug?' · '+f.ug:'');
   $('#ifiz').textContent=ft(s.fiz);$('#ivar').textContent=ft(s.var);$('#ielo').textContent=ft(s.elo);$('#iall').textContent=ft(s.fiz+s.var+s.elo);
@@ -674,14 +705,14 @@ function renderIn(){
   for(const r of l2){
     const k=gk(r);
     if(k!==key){key=k;const g=sums(groups[k].filter(isWork));h+=k==='V'?`<div class="mhead"><span>Még nem fizetett</span><span class="later">${ft(g.var+g.elo)}</span></div>`:`<div class="mhead"><span>${esc(r.ev)} ${esc((M[r.ho-1]||'').toLowerCase())}</span><span>${ft(g.fiz)}</span></div>`}
-    const sub=[r.magan?'magán':'',r.osszesito?'összesítő utalás – a munkák külön szerepelnek':'',r.ugyfel,r.magan||r.osszesito?'':(napokOf(r)>1?napokOf(r)+' nap · ':'')+nf.format(oraEff(r))+' óra'+(num(r.ora)?'':' (alap)'),r.st==='fiz'?accOf(r.szamla).nev:'',num(r.koltseg)?'út: '+ft(r.koltseg):'',r.megj||''].filter(Boolean).map(esc).join(' · ');
+    const sub=[r.magan?'magán':'',r.osszesito?'összesítő utalás – a munkák külön szerepelnek':'',r.ugyfel,r.magan||r.osszesito||r.fizetes?'':(napokOf(r)>1?napokOf(r)+' nap · ':'')+nf.format(oraEff(r))+' óra'+(num(r.ora)?'':' (alap)'),r.st==='fiz'?accOf(r.szamla).nev:'',num(r.koltseg)?'út: '+ft(r.koltseg):'',r.megj||''].filter(Boolean).map(esc).join(' · ');
     h+=`<div class="row${isWork(r)&&r.ugyfel?' clrow':''}" style="${isWork(r)&&r.ugyfel?'--ch:'+cHue(r.ugyfel):''}" data-id="${esc(r.id)}" tabindex="0"><div class="day">${esc(r.nap||'–')}<small>${esc(MS[r.ho-1]||'')}</small></div><div><div class="t">${esc(r.tetel||'(névtelen)')}</div><div class="sub">${sub}</div></div><div class="amt"><span class="num ${r.osszesito?'':r.st==='fiz'?'plus':'later'}">${esc(ftd(num(r.osszeg),r.deviza||'HUF'))}</span><button class="pill p-${esc(r.st)}" data-pill="${esc(r.id)}" aria-label="Státusz: ${esc(SL[r.st])}, váltás">${esc(SL[r.st]||'?')}</button></div></div>`;
   }
   $('#list').innerHTML=h;
 }
 
 /* ---- kiadás ---- */
-function renderOut(){
+function renderOut(){renderRecs('ki');
   const per0=S.kiadasok.filter(inP);
   $('#xlabel').textContent='Kiadás · '+per();
   $('#xsum').textContent=ft(xsum(realX(per0)));$('#xn').textContent=per0.length+' db';
@@ -1041,8 +1072,10 @@ function match(){
         const g=free.filter(r=>hit(r,t)).slice(0,12);let found=null;
         for(let i=0;i<g.length&&!found;i++)for(let j=i+1;j<g.length&&!found;j++){const s2=num(g[i].osszeg)+num(g[j].osszeg);if(Math.abs(s2-t.a)<1){found=[g[i],g[j]];break}for(let k2=j+1;k2<g.length;k2++)if(Math.abs(s2+num(g[k2].osszeg)-t.a)<1){found=[g[i],g[j],g[k2]];break}}
         if(found){found.forEach(r=>pick.add(r.id));imp.props.push({t,items:found});continue}}
+      if(recDup(t,true)){imp.dup++;continue}
       const cl=isClientPay(t);t.cl=cl;t.mag=!cl;t.ossz=cl&&coveredByJobs(t);imp.un.push(t);continue}
     if(S.kiadasok.some(x=>(x.szamla||'OTP')===t.acct&&Math.abs(num(x.osszeg)-t.a)<0.01&&x.megj===bkey(t))){imp.dup++;continue}
+    if(recDup(t,false)){imp.dup++;continue}
     imp.out.push(t)}
   imp.n=imp.props.length+imp.un.length+imp.loans.length;
 }
@@ -1254,6 +1287,10 @@ async function repayLoans(name,amount,szamla,d){
   for(const r of L){if(left<=0.5)break;const take=Math.min(left,loanLeft(r));left-=take;prev.push({...r});await put('kiadasok',{...r,vissza:[...(r.vissza||[]),{osszeg:take,szamla,ev:d.ev,ho:d.ho,nap:d.nap}]})}
   return {prev,rest:left}}
 $('#aform').addEventListener('submit',async e=>{e.preventDefault();
+  if(aMode==='rec'){const nev=$('#r_nev').value.trim(),a=Math.abs(num($('#r_a').value)),nap=Math.min(31,Math.max(1,parseInt($('#r_nap').value,10)||0));if(!nev||!a||!parseInt($('#r_nap').value,10)){toast('Add meg a nevet, az összeget és a napot');return}
+    $('#aov').hidden=true;const o=aRef.old;const r={...(o||{}),id:o?.id||newId(),tipus:aRef.tip,nev,osszeg:a,nap:String(nap),szamla:$('#r_acc').value,kezdet:o?.kezdet||$('#r_k').value,aktiv:$('#r_on').checked,ts:o?.ts||Date.now()};if($('#r_kat'))r.kat=$('#r_kat').value;
+    await put('rendszeres',r);toast(aRef.tip==='be'?'Fix fizetés mentve':'Előfizetés mentve');setTimeout(genRec,300);return}
+  if(aMode==='fogy'){const v=num($('#a_a').value);if(!(v>0&&v<40)){$('#a_a').focus();return}$('#aov').hidden=true;const cur=S.beallitasok.find(d=>d.id==='alap')||{};await put('beallitasok',{...cur,id:'alap',fogy:Math.round(v*10)/10});toast('Fogyasztás: '+String(Math.round(v*10)/10).replace('.',',')+' l/100 km');return}
   if(aMode==='pay'){const r=aRef;$('#aov').hidden=true;await put('munkak',{...r,st:'fiz',szamla:$('#a_acc').value,deviza:accOf($('#a_acc').value).dev});return}
   if(aMode==='tr'){const a=num($('#a_a').value);if(!a){$('#a_a').focus();return}const from=$('#a_from').value,to=$('#a_to').value;if(from===to){toast('A két számla nem lehet ugyanaz');return}
     const r={id:aRef?.id||newId(),honnan:from,hova:to,osszeg:Math.abs(a),osszegCel:Math.abs(num($('#a_c').value))||0,...readDate(),megj:$('#a_m').value.trim(),ts:aRef?.ts||Date.now()};$('#aov').hidden=true;await put('atvezetesek',r);return}
@@ -1273,6 +1310,7 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();
 $('#a_cancel').addEventListener('click',()=>{$('#aov').hidden=true});
 $('#aov').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.hidden=true});
 $('#a_del').addEventListener('click',async()=>{$('#aov').hidden=true;if(aMode==='tr'&&aRef)await drop('atvezetesek',aRef.id);
+  if(aMode==='rec'&&aRef?.id){await drop('rendszeres',aRef.id);toast('Törölve – a már bekerült havi tételek megmaradtak');return}
   if(aMode==='open'&&aRef){const id=aRef,used=[...S.munkak,...S.kiadasok,...S.perselymozgas,...S.ugyletek].some(r=>r.szamla===id)||S.atvezetesek.some(t=>t.honnan===id||t.hova===id)||S.kiadasok.some(r=>(r.vissza||[]).some(v=>v.szamla===id));
     if(used){toast('Ezen a számlán vannak tételek – helyette rejtsd el');return}await drop('szamlak',id)}});
 $('#accnew').addEventListener('click',()=>{aMode='newacc';aRef=null;
@@ -1470,6 +1508,7 @@ async function fxRefresh(){try{const a=arf();if(a.frissitve&&Date.now()-new Date
   const r=await fetch('https://open.er-api.com/v6/latest/HUF');if(!r.ok)return;const j=await r.json();const usd=j?.rates?.USD,eur=j?.rates?.EUR;if(!usd||!eur)return;
   await put('arfolyam',{...a,id:'aktualis',USDHUF:Math.round(1/usd*100)/100,EURHUF:Math.round(1/eur*100)/100,frissitve:new Date().toISOString()})}catch(e){}}
 setTimeout(fxRefresh,1500);
+setInterval(()=>genRec(),3600e3);addEventListener('visibilitychange',()=>{if(!document.hidden)genRec()});
 
 /* ---- indulás ---- */
 setTab(location.hash.slice(1));
@@ -1482,10 +1521,10 @@ setTab(location.hash.slice(1));
   const sub=c=>{try{db.collection(c).onSnapshot(s=>{
       S[c]=s.docs.map(d=>({id:d.id,...d.data()}));
       got|=({munkak:1,kiadasok:2})[c]||0;
-      if(got===3){clearTimeout(t);if(!loaded){loaded=true;seedCheck()}setStatus('')}
+      if(got===3){clearTimeout(t);if(!loaded){loaded=true;seedCheck();setTimeout(genRec,500)}setStatus('')}
       render();
     },()=>{clearTimeout(t);setStatus('Nem sikerült betölteni az adatokat.')})}catch(e){clearTimeout(t);setStatus('Nem sikerült betölteni az adatokat.')}};
-  for(const c of ['munkak','kiadasok','perselyek','perselymozgas','reszvenyek','arfolyam','szamlak','atvezetesek','ugyletek'])sub(c);
+  for(const c of ['rendszeres','beallitasok','munkak','kiadasok','perselyek','perselymozgas','reszvenyek','arfolyam','szamlak','atvezetesek','ugyletek'])sub(c);
 })();
 
 (async()=>{
